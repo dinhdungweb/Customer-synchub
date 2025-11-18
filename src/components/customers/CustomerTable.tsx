@@ -202,7 +202,7 @@ export default function CustomerTable({
 
                 {/* Thao tác */}
                 <td className="px-6 py-4 text-right">
-                  <div className="flex items-center justify-end gap-1.5">
+                  <div className="flex items-center justify-end gap-2">
                     {customer.mapping ? (
                       <>
                         <SyncButton
@@ -218,7 +218,6 @@ export default function CustomerTable({
                       <Button
                         size="sm"
                         onClick={() => handleOpenModal(customer)}
-                        className="px-3 py-2 text-xs"
                       >
                         Mapping
                       </Button>

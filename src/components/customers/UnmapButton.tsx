@@ -55,7 +55,7 @@ export default function UnmapButton({
       variant="outline"
       onClick={handleUnmap}
       disabled={isUnmapping}
-      className="px-3 py-2 text-xs text-error-500 hover:bg-error-50 hover:text-error-600 dark:text-error-400 dark:hover:bg-error-950"
+      className="text-error-500 hover:bg-error-50 hover:text-error-600 dark:text-error-400 dark:hover:bg-error-950"
     >
       {isUnmapping ? "Đang hủy..." : "Hủy"}
     </Button>

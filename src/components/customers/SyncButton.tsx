@@ -63,13 +63,13 @@ export default function SyncButton({
         size="sm"
         onClick={handleSync}
         disabled={isSyncing}
-        className="bg-success-500 hover:bg-success-600 disabled:bg-success-300 px-3 py-2 text-xs"
+        className="bg-success-500 hover:bg-success-600 disabled:bg-success-300"
       >
         {isSyncing ? "Đang đồng bộ..." : "Đồng bộ"}
       </Button>
       {message && (
         <span
-          className={`text-xs ${
+          className={`text-sm ${
             message.includes("thành công")
               ? "text-success-500"
               : "text-error-500"
