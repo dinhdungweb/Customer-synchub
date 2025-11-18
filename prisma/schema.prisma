@@ -1,0 +1,169 @@
+// Prisma Schema cho hệ thống đồng bộ Nhanh.vn - Shopify
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Bảng lưu mapping giữa khách hàng Nhanh và Shopify
+model CustomerMapping {
+  id              String   @id @default(cuid())
+  nhanhCustomerId String   @unique
+  shopifyCustomerId String @unique
+  
+  // Thông tin khách hàng từ Nhanh
+  nhanhName       String
+  nhanhPhone      String?
+  nhanhEmail      String?
+  
+  // Thông tin khách hàng từ Shopify
+  shopifyEmail    String?
+  shopifyPhone    String?
+  shopifyName     String?
+  
+  // Metadata
+  mappingType     MappingType @default(AUTO) // AUTO hoặc MANUAL
+  mappedBy        String?     // User ID nếu mapping thủ công
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  lastSyncedAt    DateTime?
+  
+  // Relations
+  syncLogs        SyncLog[]
+  
+  @@index([nhanhCustomerId])
+  @@index([shopifyCustomerId])
+  @@index([nhanhPhone])
+  @@index([nhanhEmail])
+}
+
+// Enum cho loại mapping
+enum MappingType {
+  AUTO    // Tự động tìm thấy
+  MANUAL  // Mapping thủ công
+}
+
+// Bảng lưu lịch sử đồng bộ
+model SyncLog {
+  id              String   @id @default(cuid())
+  
+  // Reference
+  mappingId       String?
+  mapping         CustomerMapping? @relation(fields: [mappingId], references: [id], onDelete: SetNull)
+  
+  // Thông tin đồng bộ
+  nhanhCustomerId String
+  shopifyCustomerId String?
+  
+  // Dữ liệu đồng bộ
+  totalSpent      Decimal  @db.Decimal(15, 2)
+  orderCount      Int?
+  
+  // Trạng thái
+  status          SyncStatus @default(PENDING)
+  syncType        SyncType   @default(MANUAL)
+  
+  // Error handling
+  errorMessage    String?
+  errorDetails    Json?
+  retryCount      Int      @default(0)
+  
+  // Metadata
+  triggeredBy     String?  // USER_ID hoặc WEBHOOK
+  webhookEvent    String?  // customer.updated, order.created, etc.
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  completedAt     DateTime?
+  
+  @@index([nhanhCustomerId])
+  @@index([shopifyCustomerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Enum cho trạng thái đồng bộ
+enum SyncStatus {
+  PENDING
+  PROCESSING
+  SUCCESS
+  FAILED
+  RETRY
+}
+
+// Enum cho loại đồng bộ
+enum SyncType {
+  MANUAL      // Đồng bộ thủ công
+  AUTO        // Đồng bộ tự động
+  WEBHOOK     // Từ webhook
+  BATCH       // Đồng bộ hàng loạt
+}
+
+// Bảng lưu webhook events
+model WebhookEvent {
+  id              String   @id @default(cuid())
+  
+  // Event info
+  event           String   // customer.updated, order.created, etc.
+  source          String   @default("nhanh") // nhanh hoặc shopify
+  
+  // Payload
+  payload         Json
+  signature       String?
+  
+  // Processing
+  processed       Boolean  @default(false)
+  processedAt     DateTime?
+  
+  // Error handling
+  errorMessage    String?
+  retryCount      Int      @default(0)
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  
+  @@index([event])
+  @@index([processed])
+  @@index([createdAt])
+}
+
+// Bảng cấu hình hệ thống
+model SystemConfig {
+  id              String   @id @default(cuid())
+  key             String   @unique
+  value           String
+  description     String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@index([key])
+}
+
+// Bảng thống kê
+model SyncStatistics {
+  id              String   @id @default(cuid())
+  date            DateTime @db.Date
+  
+  // Counters
+  totalSyncs      Int      @default(0)
+  successfulSyncs Int      @default(0)
+  failedSyncs     Int      @default(0)
+  
+  // Performance
+  avgSyncTime     Float?   // milliseconds
+  totalSyncTime   Float?   // milliseconds
+  
+  // Metadata
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  @@unique([date])
+  @@index([date])
+}
